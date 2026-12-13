@@ -1,0 +1,213 @@
+@page
+@model OnlineChatRoomServer.Pages.IndexModel
+@{
+    ViewData["Title"] = "首页";
+}
+
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MessageCenter 消息中心</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 0;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 40px 48px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+            text-align: center;
+            width: 460px;
+            max-width: calc(100vw - 48px);
+        }
+        .card h1 {
+            margin: 0 0 8px;
+            font-size: 28px;
+            color: #333333;
+        }
+        .card p.subtitle {
+            margin: 0 0 20px;
+            color: #888888;
+            font-size: 14px;
+        }
+        .status {
+            display: inline-block;
+            background: #e3f2fd;
+            color: #1565c0;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 14px;
+        }
+        .status::before {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            margin-right: 8px;
+        }
+        .status.ok { background: #e8f5e9; color: #2e7d32; }
+        .status.warn { background: #fff4de; color: #b26a00; }
+        .status.off { background: #fdecea; color: #c62828; }
+        .users-section {
+            margin-top: 28px;
+            border-top: 1px solid #f0f0f0;
+            padding-top: 20px;
+            text-align: left;
+        }
+        .users-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .users-header .title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #444444;
+        }
+        .users-header .count {
+            min-width: 26px;
+            text-align: center;
+            background: #ede9fe;
+            color: #6d28d9;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+        }
+        .empty {
+            color: #aaaaaa;
+            font-size: 13px;
+            text-align: center;
+            padding: 24px 0;
+        }
+        .user-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .user-list li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #333333;
+        }
+        .user-list li:nth-child(odd) { background: #fafafe; }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #43a047;
+            flex: none;
+        }
+        .time {
+            margin-top: 24px;
+            color: #aaaaaa;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>MessageCenter 消息中心</h1>
+        <p class="subtitle">在线用户实时看板</p>
+        <span id="statusPill" class="status">连接中…</span>
+
+        <div class="users-section">
+            <div class="users-header">
+                <span class="title">当前在线用户</span>
+                <span id="userCount" class="count">@Model.OnlineUsers.Count</span>
+            </div>
+            <div id="emptyState" class="empty" style="display: @(Model.OnlineUsers.Count == 0 ? "block" : "none")">暂无在线用户，等待客户端连接…</div>
+            <ul id="userList" class="user-list">
+                @foreach (var userName in Model.OnlineUsers.OrderBy(n => n, StringComparer.Ordinal))
+                {
+                    <li><span class="dot"></span><span>@userName</span></li>
+                }
+            </ul>
+        </div>
+
+        <p class="time">启动时间：@Model.StartTime.ToString("yyyy-MM-dd HH:mm:ss")</p>
+    </div>
+
+    <script src="~/lib/microsoft-signalr/signalr.min.js"></script>
+    <script>
+        const userList = document.getElementById("userList");
+        const emptyState = document.getElementById("emptyState");
+        const userCount = document.getElementById("userCount");
+        const statusPill = document.getElementById("statusPill");
+
+        function setStatus(text, cls) {
+            statusPill.textContent = text;
+            statusPill.className = "status" + (cls ? " " + cls : "");
+        }
+
+        function renderUsers(users) {
+            const sorted = [...users].sort((a, b) => a.localeCompare(b, "zh-CN"));
+            userCount.textContent = sorted.length;
+            userList.innerHTML = "";
+            for (const name of sorted) {
+                const li = document.createElement("li");
+                const dot = document.createElement("span");
+                dot.className = "dot";
+                const label = document.createElement("span");
+                label.textContent = name;
+                li.append(dot, label);
+                userList.appendChild(li);
+            }
+            emptyState.style.display = sorted.length === 0 ? "block" : "none";
+        }
+
+        // 本页只作为观察者：不调用 Register、不显示聊天消息，
+        // 仅监听上线/下线事件并重新拉取在线清单。
+        // Url.Content 会带上应用基路径：本地为 /messageHub，部署在 /webchatroom 子应用下为 /webchatroom/messageHub。
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("@Url.Content("~/messageHub")")
+            .withAutomaticReconnect()
+            .build();
+
+        async function refreshOnlineUsers() {
+            try {
+                renderUsers(await connection.invoke("GetOnlineUsers"));
+            } catch {
+                // 连接不可用时忽略，状态由连接事件负责展示
+            }
+        }
+
+        connection.on("UserOnline", () => { refreshOnlineUsers(); });
+        connection.on("UserOffline", () => { refreshOnlineUsers(); });
+        connection.on("UserRenamed", () => { refreshOnlineUsers(); });
+        connection.onreconnecting(() => setStatus("重连中…", "warn"));
+        connection.onreconnected(() => { setStatus("实时监听中", "ok"); refreshOnlineUsers(); });
+        connection.onclose(() => setStatus("已断开，请刷新页面", "off"));
+
+        (async () => {
+            try {
+                await connection.start();
+                setStatus("实时监听中", "ok");
+                await refreshOnlineUsers();
+            } catch (err) {
+                setStatus("连接失败，请刷新页面", "off");
+                console.error("SignalR 连接失败：", err);
+            }
+        })();
+    </script>
+</body>
+</html>

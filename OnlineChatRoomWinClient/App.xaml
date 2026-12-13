@@ -1,0 +1,123 @@
+﻿<Application x:Class="OnlineChatRoomWinClient.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:OnlineChatRoomWinClient"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <!-- 配色方案 -->
+        <Color x:Key="PrimaryColor">#1565C0</Color>
+        <Color x:Key="PrimaryHoverColor">#0D47A1</Color>
+        <Color x:Key="SecondaryBorderColor">#BDBDBD</Color>
+        <Color x:Key="SecondaryHoverBgColor">#F5F5F5</Color>
+
+        <!-- 按钮基础模板（圆角 + 交互反馈） -->
+        <ControlTemplate x:Key="ButtonBaseTemplate" TargetType="Button">
+            <Border x:Name="border"
+                    CornerRadius="6"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="border" Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="border" Property="Opacity" Value="0.8" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="border" Property="Opacity" Value="0.5" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- 主按钮样式：填充色，用于核心操作 -->
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="20,6" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background">
+                <Setter.Value>
+                    <SolidColorBrush Color="{StaticResource PrimaryColor}" />
+                </Setter.Value>
+            </Setter>
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Tag">
+                <Setter.Value>
+                    <SolidColorBrush Color="{StaticResource PrimaryHoverColor}" />
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template" Value="{StaticResource ButtonBaseTemplate}" />
+        </Style>
+
+        <!-- 主色描边按钮样式：白底 + 主色边框/文字 -->
+        <Style x:Key="PrimaryOutlinedButton" TargetType="Button">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="20,6" />
+            <Setter Property="Foreground">
+                <Setter.Value>
+                    <SolidColorBrush Color="{StaticResource PrimaryColor}" />
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush">
+                <Setter.Value>
+                    <SolidColorBrush Color="{StaticResource PrimaryColor}" />
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Tag">
+                <Setter.Value>
+                    <SolidColorBrush Color="#E3F2FD" />
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template" Value="{StaticResource ButtonBaseTemplate}" />
+        </Style>
+
+        <!-- 次要按钮样式：描边，用于辅助操作 -->
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="20,6" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush">
+                <Setter.Value>
+                    <SolidColorBrush Color="{StaticResource SecondaryBorderColor}" />
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Tag">
+                <Setter.Value>
+                    <SolidColorBrush Color="{StaticResource SecondaryHoverBgColor}" />
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template" Value="{StaticResource ButtonBaseTemplate}" />
+        </Style>
+
+        <!-- 默认按钮样式 = 次要按钮 -->
+        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}" />
+
+        <!-- ListBox 圆角边框 -->
+        <Style TargetType="ListBox">
+            <Setter Property="BorderBrush" Value="#FFABADB3" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBox">
+                        <Border x:Name="border"
+                                CornerRadius="8"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="2">
+                            <ScrollViewer Focusable="False">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Application.Resources>
+</Application>

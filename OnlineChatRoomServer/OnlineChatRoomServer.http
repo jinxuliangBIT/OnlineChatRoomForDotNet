@@ -1,0 +1,33 @@
+@OnlineChatRoomServer_HostAddress = http://localhost:5015
+# 若服务以 https 配置启动（HTTP 请求会被重定向），也可直接改用 https://localhost:7021
+
+### 生成一个唯一用户名（Web API：GET /api/username）
+GET {{OnlineChatRoomServer_HostAddress}}/api/username
+Accept: application/json
+
+### 再生成一个：应与上一个不同（服务端会排除在线用户名和最近发放的名字）
+GET {{OnlineChatRoomServer_HostAddress}}/api/username
+Accept: application/json
+
+### 继续生成一个：多次请求验证不会重名
+GET {{OnlineChatRoomServer_HostAddress}}/api/username
+Accept: application/json
+
+### 检查用户名是否已被占用（Web API：GET /api/username/check）
+# 返回 true 表示已占用，false 表示可用；userName 需 URL 编码，中文"用户1234"如下
+GET {{OnlineChatRoomServer_HostAddress}}/api/username/check?userName=%E7%94%A8%E6%88%B71234
+Accept: application/json
+
+### 检查一个几乎肯定未被占用的用户名：应返回 false
+GET {{OnlineChatRoomServer_HostAddress}}/api/username/check?userName=%E7%94%A8%E6%88%B79999
+Accept: application/json
+
+### 端到端验证：先生成一个用户名，再用它调用 check，应返回 true
+# 用 @name 捕获本次响应，随后在下面的请求中引用
+# @name generate
+GET {{OnlineChatRoomServer_HostAddress}}/api/username
+Accept: application/json
+
+### 用上一步生成的用户名检查占用情况：应返回 true
+GET {{OnlineChatRoomServer_HostAddress}}/api/username/check?userName={{generate.response.body.$.userName}}
+Accept: application/json

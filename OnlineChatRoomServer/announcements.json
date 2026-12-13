@@ -1,0 +1,7 @@
+[
+  "欢迎来到云推送聊天室！本条公告由服务器通过 SignalR 流式接口逐字推送，用于演示打字机效果。",
+  "小贴士：本聊天室基于 ASP.NET Core SignalR，已支持广播消息、上线离线通知与流式播报。",
+  "服务器播报：流式传输由 IAsyncEnumerable 实现，每个字符到达后客户端即可立即渲染。",
+  "使用@AI,可以向DeepSeek发问，回复仅自己可以看到。",
+  "this is a new announcement."
+]

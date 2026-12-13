@@ -1,0 +1,287 @@
+@page
+@model OnlineChatRoomServer.Pages.AnnouncementModel
+@{
+    ViewData["Title"] = "公告管理";
+}
+
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - 聊天室管理系统</title>
+    <link href="~/lib/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .container {
+            max-width: 900px;
+        }
+        .card {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        .btn-action {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div id="app">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">公告管理</h4>
+                </div>
+                <div class="card-body">
+                    <!-- 新增公告表单 -->
+                    <div class="mb-4">
+                        <h5 class="mb-3">新增公告</h5>
+                        <form v-on:submit.prevent="addAnnouncement">
+                            <div class="input-group">
+                                <input type="text" 
+                                       class="form-control" 
+                                       v-model="newAnnouncement" 
+                                       placeholder="请输入公告内容"
+                                       required />
+                                <button type="submit" class="btn btn-primary">
+                                    添加
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <hr />
+
+                    <!-- 公告列表 -->
+                    <div>
+                        <h5 class="mb-3">公告列表 ({{ announcements.length }} 条)</h5>
+                        <div v-if="announcements.length === 0" class="alert alert-info">
+                            暂无公告，请添加新公告。
+                        </div>
+                        <div v-else class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 60px;">序号</th>
+                                        <th>公告内容</th>
+                                        <th style="width: 150px;">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="(announcement, index) in announcements" :key="index">
+                                        <td>{{ index + 1 }}</td>
+                                        <td>{{ announcement }}</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary btn-action me-2"
+                                                    v-on:click="editAnnouncement(index)">
+                                                编辑
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger btn-action"
+                                                    v-on:click="confirmDelete(index)">
+                                                删除
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 编辑公告模态框 -->
+            <div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">编辑公告</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <form v-on:submit.prevent="saveEdit">
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">公告内容</label>
+                                    <textarea class="form-control" 
+                                              v-model="editingAnnouncement.content" 
+                                              rows="3"
+                                              required></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                <button type="submit" class="btn btn-primary">保存</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 删除确认模态框 -->
+            <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">确认删除</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>确定要删除以下公告吗？</p>
+                            <div class="alert alert-warning">
+                                {{ deletingAnnouncement.content }}
+                            </div>
+                            <p class="text-danger mb-0">此操作不可撤销。</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                            <button type="button" class="btn btn-danger" v-on:click="deleteAnnouncement">删除</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 提示消息 -->
+            <div class="position-fixed top-0 end-0 p-3" style="z-index: 11">
+                <div id="toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+                    <div class="toast-header">
+                        <strong class="me-auto">{{ toast.title }}</strong>
+                        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                    <div class="toast-body" :class="toast.class">
+                        {{ toast.message }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/vue/vue.global.prod.js"></script>
+    <script src="~/lib/axios/axios.min.js"></script>
+    <script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+    <script>
+        // 获取应用基础路径，处理 IIS 子应用程序部署场景
+        // 确保 baseUrl 以斜杠结尾
+        let baseUrl = '@Url.Content("~")';
+        if (!baseUrl.endsWith('/')) {
+            baseUrl += '/';
+        }
+        
+        const app = Vue.createApp({
+            data() {
+                return {
+                    announcements: [],
+                    newAnnouncement: '',
+                    editingAnnouncement: {
+                        index: -1,
+                        content: ''
+                    },
+                    deletingAnnouncement: {
+                        index: -1,
+                        content: ''
+                    },
+                    toast: {
+                        title: '',
+                        message: '',
+                        class: ''
+                    }
+                };
+            },
+            mounted() {
+                this.loadAnnouncements();
+            },
+            methods: {
+                async loadAnnouncements() {
+                    try {
+                        const response = await axios.get(baseUrl + 'api/announcements');
+                        this.announcements = response.data;
+                    } catch (error) {
+                        this.showToast('错误', '加载公告失败：' + error.message, 'text-danger');
+                    }
+                },
+                async addAnnouncement() {
+                    if (!this.newAnnouncement.trim()) {
+                        this.showToast('警告', '请输入公告内容', 'text-warning');
+                        return;
+                    }
+
+                    try {
+                        await axios.post(baseUrl + 'api/announcements', {
+                            content: this.newAnnouncement
+                        });
+                        this.newAnnouncement = '';
+                        await this.loadAnnouncements();
+                        this.showToast('成功', '公告添加成功', 'text-success');
+                    } catch (error) {
+                        this.showToast('错误', '添加失败：' + error.message, 'text-danger');
+                    }
+                },
+                editAnnouncement(index) {
+                    this.editingAnnouncement = {
+                        index: index,
+                        content: this.announcements[index]
+                    };
+                    const modal = new bootstrap.Modal(document.getElementById('editModal'));
+                    modal.show();
+                },
+                async saveEdit() {
+                    if (!this.editingAnnouncement.content.trim()) {
+                        this.showToast('警告', '公告内容不能为空', 'text-warning');
+                        return;
+                    }
+
+                    try {
+                        await axios.put(baseUrl + `api/announcements/${this.editingAnnouncement.index}`, {
+                            content: this.editingAnnouncement.content
+                        });
+                        
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('editModal'));
+                        modal.hide();
+                        
+                        await this.loadAnnouncements();
+                        this.showToast('成功', '公告更新成功', 'text-success');
+                    } catch (error) {
+                        this.showToast('错误', '更新失败：' + error.message, 'text-danger');
+                    }
+                },
+                confirmDelete(index) {
+                    this.deletingAnnouncement = {
+                        index: index,
+                        content: this.announcements[index]
+                    };
+                    const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+                    modal.show();
+                },
+                async deleteAnnouncement() {
+                    try {
+                        await axios.delete(baseUrl + `api/announcements/${this.deletingAnnouncement.index}`);
+                        
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
+                        modal.hide();
+                        
+                        await this.loadAnnouncements();
+                        this.showToast('成功', '公告删除成功', 'text-success');
+                    } catch (error) {
+                        this.showToast('错误', '删除失败：' + error.message, 'text-danger');
+                    }
+                },
+                showToast(title, message, messageClass) {
+                    this.toast = {
+                        title: title,
+                        message: message,
+                        class: messageClass || ''
+                    };
+                    const toast = new bootstrap.Toast(document.getElementById('toast'));
+                    toast.show();
+                }
+            }
+        });
+
+        app.mount('#app');
+    </script>
+</body>
+</html>

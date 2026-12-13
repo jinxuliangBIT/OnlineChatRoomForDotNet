@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="OnlineChatRoomServer/OnlineChatRoomServer.csproj" />
+  <Project Path="OnlineChatRoomWinClient/OnlineChatRoomWinClient.csproj" />
+</Solution>

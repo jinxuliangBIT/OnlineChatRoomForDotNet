@@ -1,0 +1,195 @@
+<Window x:Class="OnlineChatRoomWinClient.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:OnlineChatRoomWinClient"
+        xmlns:messaging="clr-namespace:OnlineChatRoomWinClient.Messaging"
+        xmlns:converters="clr-namespace:OnlineChatRoomWinClient.Converters"
+        mc:Ignorable="d"
+        Title="多模态智能AI聊天室" Height="500" Width="820"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <converters:IsCurrentUserConverter x:Key="IsCurrentUserConverter" />
+        <converters:StringTruncateConverter x:Key="StringTruncateConverter" />
+    </Window.Resources>
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="系统功能">
+                <MenuItem x:Name="RenameMenuItem" Header="改名" Click="RenameMenuItem_Click" />
+                <MenuItem x:Name="ExitMenuItem" Header="退出" Click="ExitMenuItem_Click" />
+                <Separator />
+                <MenuItem x:Name="CheckUpdateMenuItem" Header="检查更新" Click="CheckUpdateMenuItem_Click" />
+                <MenuItem x:Name="AboutMenuItem" Header="关于" Click="AboutMenuItem_Click" />
+            </MenuItem>
+        </Menu>
+
+        <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 左侧：聊天区 -->
+        <Grid Grid.Column="0" Margin="0,0,10,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- 当前用户名与连接操作 -->
+            <Grid Grid.Row="0" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="UserNameTextBlock"
+                           Grid.Column="0"
+                           FontSize="14"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="ConnectButton"
+                            Content="连接"
+                            Style="{StaticResource PrimaryOutlinedButton}"
+                            Padding="16,4"
+                            Click="ConnectButton_Click" />
+                    <Button x:Name="DisconnectButton"
+                            Content="断开"
+                            Padding="16,4"
+                            Margin="8,0,0,0"
+                            IsEnabled="False"
+                            Click="DisconnectButton_Click" />
+                    <Button x:Name="ClearMessagesButton"
+                            Content="清空消息"
+                            Padding="16,4"
+                            Margin="8,0,0,0"
+                            Click="ClearMessagesButton_Click" />
+                </StackPanel>
+            </Grid>
+
+            <!-- 消息输入与发送 -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="MessageTextBox"
+                         Grid.Column="0"
+                         VerticalContentAlignment="Center"
+                         FontSize="14"
+                         Padding="6,4"
+                         IsEnabled="False" />
+                <Button x:Name="SendButton"
+                        Grid.Column="1"
+                        Content="发送"
+                        Style="{StaticResource PrimaryOutlinedButton}"
+                        Margin="8,0,0,0"
+                        IsEnabled="False"
+                        Click="SendButton_Click" />
+                <Button x:Name="SendImageButton"
+                        Grid.Column="2"
+                        Content="发送图片"
+                        Margin="8,0,0,0"
+                        IsEnabled="False"
+                        Click="SendImageButton_Click" />
+                <Button x:Name="SendAudioButton"
+                        Grid.Column="3"
+                        Content="发送音频"
+                        Margin="8,0,0,0"
+                        IsEnabled="False"
+                        Click="SendAudioButton_Click" />
+            </Grid>
+
+            <!-- 公告区 -->
+            <Border x:Name="AnnouncementBorder"
+                    Grid.Row="2"
+                    CornerRadius="8"
+                    Padding="10,6"
+                    Margin="0,10,0,0"
+                    Background="#FFF4DE"
+                    BorderBrush="#FFABADB3"
+                    BorderThickness="1"
+                    Visibility="Collapsed">
+                <TextBlock x:Name="AnnouncementTextBlock"
+                           TextWrapping="Wrap"
+                           FontSize="14" />
+            </Border>
+
+            <messaging:MessageListControl x:Name="MessageList"
+                                      Grid.Row="3"
+                                      Margin="0,10,0,0" />
+        </Grid>
+
+        <!-- 分隔线 -->
+        <Border Grid.Column="0"
+                HorizontalAlignment="Right"
+                Width="1" Margin="0,0,5,0"
+                Background="#E0E0E0" />
+
+        <!-- 右侧：在线用户列表 -->
+        <Grid Grid.Column="1" Width="220">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <TextBlock x:Name="OnlineUsersHeader"
+                       Grid.Row="0"
+                       Text="在线用户（0）"
+                       FontSize="14"
+                       FontWeight="Bold"
+                       Margin="0,0,0,6" />
+            <ListBox x:Name="OnlineUsersListBox"
+                     Grid.Row="1"
+                     FontSize="12"
+                     HorizontalContentAlignment="Stretch">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid VerticalAlignment="Center" Margin="0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Width="24" Height="24" CornerRadius="12" Background="#BDBDBD" Margin="0,0,6,0">
+                                <TextBlock Text="👤" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="UserNameText" Grid.Column="1"
+                                       Text="{Binding Converter={StaticResource StringTruncateConverter}, ConverterParameter=8}"
+                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <Button x:Name="RenameBtn" Grid.Column="2"
+                                    Content="我（改名）"
+                                    Padding="4,1"
+                                    FontSize="11"
+                                    HorizontalAlignment="Right"
+                                    Click="RenameButton_Click"
+                                    Visibility="Collapsed" />
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Value="True">
+                                <DataTrigger.Binding>
+                                    <MultiBinding Converter="{StaticResource IsCurrentUserConverter}">
+                                        <Binding Path="." />
+                                        <Binding Path="UserName" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                    </MultiBinding>
+                                </DataTrigger.Binding>
+                                <Setter TargetName="RenameBtn" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="UserNameText" Property="FontWeight" Value="Bold" />
+                                <Setter TargetName="UserNameText" Property="Foreground">
+                                    <Setter.Value>
+                                        <SolidColorBrush Color="{StaticResource PrimaryColor}" />
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </Grid>
+    </DockPanel>
+</Window>

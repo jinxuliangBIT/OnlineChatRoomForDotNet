@@ -1,0 +1,74 @@
+@baseUrl = https://localhost:7021/api/announcements
+
+# 增删改需要 Basic 鉴权，用户名来自 appsettings.json 的 Announcements:ManagerName；
+# 密码优先取环境变量 ChatRoomManagerPassword，未设置时用 Announcements:ManagerPassword（下面按 appsettings 的口令生成 Base64）
+# Admin:Admin123 的 Base64 为 QWRtaW46QWRtaW4xMjM=
+@authHeader = Basic QWRtaW46QWRtaW4xMjM=
+
+### 获取所有公告（匿名可用）
+GET {{baseUrl}}
+Accept: application/json
+
+### 获取指定索引的公告（索引 0，匿名可用）
+GET {{baseUrl}}/0
+Accept: application/json
+
+### 新增公告（需鉴权）
+POST {{baseUrl}}
+Content-Type: application/json
+Authorization: {{authHeader}}
+
+{
+  "content": "这是一条新的公告"
+}
+
+### 更新公告（需鉴权）
+PUT {{baseUrl}}/0
+Content-Type: application/json
+Authorization: {{authHeader}}
+
+{
+  "content": "这是更新后的公告内容"
+}
+
+### 删除公告（需鉴权）
+DELETE {{baseUrl}}/0
+Authorization: {{authHeader}}
+
+### 测试：获取不存在的公告（索引 999）
+GET {{baseUrl}}/999
+Accept: application/json
+
+### 测试：更新不存在的公告（索引 999，需鉴权）
+PUT {{baseUrl}}/999
+Content-Type: application/json
+Authorization: {{authHeader}}
+
+{
+  "content": "尝试更新不存在的公告"
+}
+
+### 测试：删除不存在的公告（索引 999，需鉴权）
+DELETE {{baseUrl}}/999
+Authorization: {{authHeader}}
+
+### 测试：新增空内容公告（400，需鉴权）
+POST {{baseUrl}}
+Content-Type: application/json
+Authorization: {{authHeader}}
+
+{
+  "content": ""
+}
+
+### 测试：未携带凭据新增公告（预期 401 + WWW-Authenticate）
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "content": "匿名添加，应被拒绝"
+}
+
+### 测试：错误密码删除公告（预期 401）
+DELETE {{baseUrl}}/0
+Authorization: Basic QWRtaW46d3Jvbmc=
